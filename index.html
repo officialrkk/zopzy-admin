@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Zopzy Admin Panel</title>
+
+  <!-- Preconnect for faster CDN loading -->
+  <link rel="preconnect" href="https://cdn.tailwindcss.com">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #635bff;
+      --primary-light: #e8e7ff;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg: #f7f8fc;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --text-secondary: #6b7280;
+      --border: #e5e7eb;
+    }
+    .dark {
+      --bg: #111827;
+      --surface: #1f2937;
+      --text: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --border: #374151;
+    }
+    * { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s; }
+
+    /* Sidebar */
+    .sidebar-link {
+      display: flex; align-items: center; padding: 0.7rem 1rem; margin: 0.15rem 0.6rem;
+      border-radius: 0.5rem; color: var(--text-secondary); transition: all 0.2s;
+      font-weight: 500; font-size: 0.875rem; cursor: pointer;
+    }
+    .sidebar-link:hover { background: var(--primary-light); color: var(--primary); }
+    .dark .sidebar-link:hover { background: rgba(99, 91, 255, 0.15); }
+    .sidebar-link.active { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+    .dark .sidebar-link.active { background: rgba(99, 91, 255, 0.2); color: #a5b4fc; }
+    .sidebar-link i:first-child { width: 1.35rem; margin-right: 0.65rem; font-size: 0.95rem; text-align: center; }
+    .submenu { margin-left: 2rem; border-left: 1.5px solid var(--border); padding-left: 0.35rem; }
+    .submenu .sidebar-link { padding: 0.45rem 0.8rem; margin: 0.05rem 0.4rem; font-size: 0.8rem; }
+    .submenu .sidebar-link i:first-child { font-size: 0.4rem; width: 1rem; }
+
+    /* Cards */
+    .card {
+      background: var(--surface); border-radius: 0.75rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      padding: 1.25rem; border: 1px solid var(--border);
+    }
+    .stat-value { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; padding: 14px 24px; border-radius: 0.5rem;
+      color: white; font-weight: 500; font-size: 0.9rem;
+      box-shadow: 0 10px 30px -5px rgba(0,0,0,0.2); z-index: 9999;
+      opacity: 0; transform: translateY(12px); transition: all 0.3s;
+      pointer-events: none; max-width: 90vw;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+
+    /* Inputs */
+    .input-field {
+      width: 100%; padding: 0.65rem 0.9rem; border: 1.5px solid var(--border);
+      border-radius: 0.5rem; font-size: 0.875rem; background: var(--surface);
+      color: var(--text); outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.15); }
+    .input-field::placeholder { color: var(--text-secondary); opacity: 0.7; }
+    .dark .input-field { background: #1a2234; }
+
+    /* Spinner */
+    .spinner {
+      width: 20px; height: 20px; border: 2.5px solid rgba(255,255,255,0.3);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Table */
+    .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      text-align: left; padding: 0.75rem 0.5rem; font-weight: 600;
+      color: var(--text-secondary); border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    td { padding: 0.75rem 0.5rem; border-bottom: 1px solid var(--border); color: var(--text); }
+    tr:hover td { background: rgba(99, 91, 255, 0.03); }
+
+    /* Scrollbar */
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    .dark .custom-scroll::-webkit-scrollbar-thumb { background: #475569; }
+
+    /* Mobile */
+    @media (max-width: 1023px) {
+      #sidebar { transform: translateX(-100%); transition: transform 0.3s ease; }
+      #sidebar.open { transform: translateX(0); }
+      #mainContent { margin-left: 0 !important; }
+    }
+
+    /* Skeleton */
+    .skeleton {
+      background: linear-gradient(90deg, var(--border) 25%, rgba(229,231,235,0.5) 50%, var(--border) 75%);
+      background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 0.5rem;
+    }
+    .dark .skeleton { background: linear-gradient(90deg, #374151 25%, #1f2937 50%, #374151 75%); background-size: 200% 100%; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* Theme toggle */
+    .theme-toggle { transition: transform 0.2s, box-shadow 0.2s; }
+    .theme-toggle:hover { transform: scale(1.08); box-shadow: 0 4px 12px rgba(99, 91, 255, 0.2); }
+
+    /* Badge */
+    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 600; }
+
+    /* Image thumb */
+    .item-thumb { width: 40px; height: 40px; border-radius: 0.5rem; object-fit: cover; border: 1px solid var(--border); background: var(--bg); }
+  </style>
+</head>
+
+<body class="min-h-screen">
+
+  <button id="themeToggle" class="theme-toggle fixed top-4 right-4 z-50 w-10 h-10 rounded-full flex items-center justify-center shadow-md border"
+    style="background: var(--surface); border-color: var(--border); color: var(--text-secondary);" title="Toggle theme">
+    <i id="themeIcon" class="fas fa-moon"></i>
+  </button>
+
+  <!-- ================= AUTH SCREEN ================= -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 pt-16">
+    <div class="w-full max-w-md">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl text-white text-2xl font-bold shadow-lg mb-3" style="background: var(--primary);">
+          <i class="fas fa-bolt"></i>
+        </div>
+        <h1 class="text-3xl font-bold" style="color: var(--text);">Zopzy</h1>
+        <p class="text-sm mt-1" style="color: var(--text-secondary);">Login Panel — Distributor & Admin</p>
+      </div>
+
+      <div class="flex rounded-xl p-1 mb-6 border" style="background: var(--surface); border-color: var(--border);">
+        <button id="loginTabBtn" class="flex-1 py-2.5 text-sm font-semibold rounded-lg text-white transition-all" style="background: var(--primary);">Login</button>
+        <button id="registerTabBtn" class="flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all" style="color: var(--text-secondary);">Register</button>
+      </div>
+
+      <div id="loginForm" class="card shadow-lg">
+        <h2 class="text-lg font-bold mb-1" style="color: var(--text);">Welcome back</h2>
+        <p class="text-sm mb-5" style="color: var(--text-secondary);">Sign in with your email or phone</p>
+        <form id="loginFormElement">
+          <div class="mb-4">
+            <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Email / Phone</label>
+            <input type="text" id="loginEmail" placeholder="email or phone number" class="input-field" required autocomplete="username">
+          </div>
+          <div class="mb-5">
+            <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Password</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" class="input-field" required autocomplete="current-password">
+          </div>
+          <button type="submit" id="loginSubmitBtn" class="w-full text-white font-semibold py-2.5 rounded-lg transition shadow-md flex items-center justify-center gap-2" style="background: var(--primary);">
+            <span>Sign In</span>
+          </button>
+        </form>
+      </div>
+
+      <div id="registerForm" class="card shadow-lg hidden">
+        <h2 class="text-lg font-bold mb-1" style="color: var(--text);">Create distributor account</h2>
+        <p class="text-sm mb-5" style="color: var(--text-secondary);">Join Zopzy network</p>
+        <form id="registerFormElement">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Owner Name *</label>
+              <input type="text" id="regOwnerName" placeholder="John Doe" class="input-field" required>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Shop Name *</label>
+              <input type="text" id="regShopName" placeholder="My Store" class="input-field" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Mobile No *</label>
+            <input type="tel" id="regMobile" placeholder="+91 98765 43210" class="input-field" required>
+          </div>
+          <div class="mb-3">
+            <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Email ID *</label>
+            <input type="email" id="regEmail" placeholder="distributor@example.com" class="input-field" required>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">GSTIN No</label>
+              <input type="text" id="regGSTIN" placeholder="22AAAAA0000A1Z5" class="input-field">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">PAN/TAN No</label>
+              <input type="text" id="regPAN" placeholder="ABCDE1234F" class="input-field">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Address *</label>
+            <textarea id="regAddress" rows="2" placeholder="Full shop address" class="input-field" required></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Create Password *</label>
+              <input type="password" id="regPassword" placeholder="••••••••" class="input-field" required autocomplete="new-password">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Confirm Password *</label>
+              <input type="password" id="regConfirm" placeholder="••••••••" class="input-field" required autocomplete="new-password">
+            </div>
+          </div>
+          <button type="submit" id="registerSubmitBtn" class="w-full text-white font-semibold py-2.5 rounded-lg transition shadow-md" style="background: var(--primary);">Register as Distributor</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <div id="dashboardScreen" class="hidden min-h-screen flex">
+    <div id="mobileOverlay" class="fixed inset-0 bg-black/50 z-20 hidden lg:hidden"></div>
+
+    <aside id="sidebar" class="w-64 flex flex-col fixed inset-y-0 left-0 z-30 shadow-sm" style="background: var(--surface); border-right: 1px solid var(--border);">
+      <div class="flex items-center justify-between px-5 h-16 border-b shrink-0" style="border-color: var(--border);">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold" style="background: var(--primary);">
+            <i class="fas fa-bolt"></i>
+          </div>
+          <span class="text-lg font-bold" style="color: var(--text);">Zopzy</span>
+          <span class="text-xs px-2 py-0.5 rounded-full ml-1 font-semibold" style="background: var(--primary-light); color: var(--primary);">Panel</span>
+        </div>
+        <button id="closeSidebarBtn" class="lg:hidden" style="color: var(--text-secondary);">
+          <i class="fas fa-times text-lg"></i>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto custom-scroll py-3" id="sidebarMenu"></div>
+      <div class="p-4 border-t shrink-0" style="border-color: var(--border);">
+        <div class="flex items-center gap-3">
+          <div id="userAvatar" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shrink-0" style="background: var(--primary-light); color: var(--primary);">D</div>
+          <div class="flex-1 min-w-0">
+            <p id="userNameDisplay" class="text-sm font-semibold truncate" style="color: var(--text);">User</p>
+            <p id="userRoleDisplay" class="text-xs truncate" style="color: var(--text-secondary);">user@zopzy.com</p>
+          </div>
+          <button id="logoutBtn" class="p-1 transition hover:opacity-70" style="color: var(--text-secondary);" title="Logout">
+            <i class="fas fa-sign-out-alt"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div id="mainContent" class="flex-1 lg:ml-64 transition-all duration-300">
+      <header class="h-16 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-20" style="background: var(--surface); border-bottom: 1px solid var(--border);">
+        <div class="flex items-center gap-3">
+          <button id="mobileMenuBtn" class="lg:hidden p-2 -ml-2" style="color: var(--text-secondary);">
+            <i class="fas fa-bars text-xl"></i>
+          </button>
+          <h2 id="pageTitle" class="text-lg font-semibold truncate" style="color: var(--text);">Dashboard</h2>
+        </div>
+        <div class="flex items-center gap-3 sm:gap-4">
+          <button class="relative p-1" style="color: var(--text-secondary);">
+            <i class="fas fa-bell text-lg"></i>
+          </button>
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background: var(--primary-light); color: var(--primary);" id="topAvatar">D</div>
+            <span class="text-sm font-medium hidden sm:inline truncate max-w-[100px]" style="color: var(--text);" id="topUserName">User</span>
+          </div>
+        </div>
+      </header>
+
+      <main id="pageContent" class="p-4 sm:p-6 max-w-7xl mx-auto"></main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Action completed</div>
+
+  <script>
+    // ================================================================
+    // ZOPZY PANEL — FAST VERSION + ITEMS TAB
+    // ================================================================
+
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxOi6yE83YTNO2XiTRu5wEhn99iOlUb9FR62vS97PCRNZhwWt-MOidK86XEBAGXoJ_z/exec';
+
+    // ==================== STATE ====================
+    let currentUser = null;
+    let currentPage = 'dashboard';
+    let authToken = localStorage.getItem('zopzy_token') || null;
+
+    // ==================== DOM (cached once) ====================
+    const $ = (id) => document.getElementById(id);
+    const authScreen = $('authScreen');
+    const dashboardScreen = $('dashboardScreen');
+    const loginTabBtn = $('loginTabBtn');
+    const registerTabBtn = $('registerTabBtn');
+    const loginForm = $('loginForm');
+    const registerForm = $('registerForm');
+    const loginFormElement = $('loginFormElement');
+    const registerFormElement = $('registerFormElement');
+    const sidebarMenu = $('sidebarMenu');
+    const pageTitle = $('pageTitle');
+    const pageContent = $('pageContent');
+    const logoutBtn = $('logoutBtn');
+    const userAvatar = $('userAvatar');
+    const userNameDisplay = $('userNameDisplay');
+    const userRoleDisplay = $('userRoleDisplay');
+    const topUserName = $('topUserName');
+    const topAvatar = $('topAvatar');
+    const toast = $('toast');
+    const themeToggle = $('themeToggle');
+    const themeIcon = $('themeIcon');
+    const sidebar = $('sidebar');
+    const mobileOverlay = $('mobileOverlay');
+    const mobileMenuBtn = $('mobileMenuBtn');
+    const closeSidebarBtn = $('closeSidebarBtn');
+
+    // ==================== THEME ====================
+    const savedTheme = localStorage.getItem('zopzy_theme') || 'light';
+    if (savedTheme === 'dark') { document.documentElement.classList.add('dark'); themeIcon.className = 'fas fa-sun'; }
+    themeToggle.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('zopzy_theme', isDark ? 'dark' : 'light');
+      themeIcon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+    });
+
+    // ==================== TOAST ====================
+    let toastTimer;
+    function showToast(msg, isError = false) {
+      toast.textContent = msg;
+      toast.classList.toggle('error', isError);
+      toast.classList.toggle('success', !isError);
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+    window.showToast = showToast;
+
+    // ==================== API (with aggressive caching) ====================
+    const apiCache = new Map();
+    const inflight = new Map();
+
+    async function apiCall(action, payload = {}, useCache = false, cacheKey = null) {
+      const key = cacheKey || action + JSON.stringify(payload);
+
+      if (useCache && apiCache.has(key)) return apiCache.get(key);
+      if (inflight.has(key)) return inflight.get(key);
+
+      const body = { action, ...payload };
+      if (authToken && !payload.token) body.token = authToken;
+
+      const promise = (async () => {
+        try {
+          const controller = new AbortController();
+          const t = setTimeout(() => controller.abort(), 12000);
+          const res = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(body),
+            signal: controller.signal,
+          });
+          clearTimeout(t);
+          const data = await res.json();
+          if (useCache && !data.error) {
+            apiCache.set(key, data);
+            setTimeout(() => apiCache.delete(key), 120000); // 2 min cache
+          }
+          return data;
+        } catch (err) {
+          return { error: err.name === 'AbortError' ? 'Request timeout' : 'Network error' };
+        } finally {
+          inflight.delete(key);
+        }
+      })();
+
+      inflight.set(key, promise);
+      return promise;
+    }
+
+    function clearApiCache() { apiCache.clear(); }
+
+    // ==================== NAV CONFIG (Items tab added) ====================
+    const navConfig = {
+      distributor: [
+        { id: 'dashboard', label: 'Home', icon: 'fa-chart-pie', page: 'dashboard' },
+        { id: 'orders', label: 'Orders Management', icon: 'fa-shopping-bag', children: [
+          { id: 'orders_list', label: 'Orders', page: 'orders' },
+          { id: 'completed', label: 'Completed Orders', page: 'completed' },
+          { id: 'cancelled', label: 'Cancelled Orders', page: 'cancelled' },
+        ]},
+        { id: 'catalog', label: 'Catalog Management', icon: 'fa-boxes', children: [
+          { id: 'items', label: 'Items', page: 'items' },
+          { id: 'add_item', label: 'Add Items', page: 'add_item' },
+          { id: 'deleted_item', label: 'Deleted Item', page: 'deleted_item' },
+        ]},
+        { id: 'reports', label: 'Reports', icon: 'fa-chart-line', page: 'reports' },
+        { id: 'payout', label: 'Payout', icon: 'fa-wallet', page: 'payout' },
+        { id: 'ticket', label: 'Ticket', icon: 'fa-ticket-alt', page: 'ticket' },
+        { id: 'logout', label: 'Logout', icon: 'fa-sign-out-alt', page: 'logout' },
+      ],
+      admin: [
+        { id: 'dashboard', label: 'Home', icon: 'fa-chart-pie', page: 'dashboard' },
+        { id: 'orders', label: 'Orders Management', icon: 'fa-shopping-bag', children: [
+          { id: 'orders_list', label: 'Orders', page: 'orders' },
+          { id: 'completed', label: 'Completed Orders', page: 'completed' },
+          { id: 'cancelled', label: 'Cancelled Orders', page: 'cancelled' },
+        ]},
+        { id: 'catalog', label: 'Catalog Management', icon: 'fa-boxes', children: [
+          { id: 'items', label: 'Items', page: 'items' },
+          { id: 'add_item', label: 'Add Items', page: 'add_item' },
+          { id: 'deleted_item', label: 'Deleted Item', page: 'deleted_item' },
+        ]},
+        { id: 'reports', label: 'Reports', icon: 'fa-chart-line', page: 'reports' },
+        { id: 'payout', label: 'Payout', icon: 'fa-wallet', page: 'payout' },
+        { id: 'ticket', label: 'Ticket', icon: 'fa-ticket-alt', page: 'ticket' },
+        { id: 'distributors', label: 'Distributers Managements', icon: 'fa-users', children: [
+          { id: 'dist_edit', label: 'Distributers Edit', page: 'dist_edit' },
+          { id: 'dist_add', label: 'Add Distributers', page: 'dist_add' },
+          { id: 'dist_payout', label: 'Payout to Distributers', page: 'dist_payout' },
+        ]},
+        { id: 'executive', label: 'Delivery Excututive Management', icon: 'fa-truck', children: [
+          { id: 'exec_add', label: 'Add Excututive', page: 'exec_add' },
+          { id: 'exec_edit', label: 'Edit Excututive', page: 'exec_edit' },
+        ]},
+        { id: 'usermanage', label: 'User managements', icon: 'fa-user-cog', children: [
+          { id: 'user_add', label: 'Add User', page: 'user_add' },
+          { id: 'user_password', label: 'Change Password', page: 'user_password' },
+          { id: 'user_delete', label: 'Deleted Users', page: 'user_delete' },
+        ]},
+        { id: 'logout', label: 'Logout', icon: 'fa-sign-out-alt', page: 'logout' },
+      ]
+    };
+
+    // ==================== SIDEBAR ====================
+    function renderSidebar() {
+      const config = navConfig[currentUser.role];
+      if (!config) return;
+
+      let html = '';
+      for (const item of config) {
+        if (item.children) {
+          html += `<div class="mb-0.5">
+            <div class="sidebar-link" onclick="toggleSubmenu('${item.id}')">
+              <i class="fas ${item.icon}"></i>
+              <span class="flex-1">${item.label}</span>
+              <i class="fas fa-chevron-down text-[10px] opacity-50 transition-transform" id="chevron-${item.id}"></i>
+            </div>
+            <div id="submenu-${item.id}" class="submenu hidden">`;
+          for (const child of item.children) {
+            html += `<div class="sidebar-link ${currentPage === child.page ? 'active' : ''}" onclick="navigateTo('${child.page}')">
+              <i class="fas fa-circle"></i><span>${child.label}</span>
+            </div>`;
+          }
+          html += `</div></div>`;
+        } else {
+          html += `<div class="sidebar-link ${currentPage === item.page ? 'active' : ''}" onclick="navigateTo('${item.page}')">
+            <i class="fas ${item.icon}"></i><span>${item.label}</span>
+          </div>`;
+        }
+      }
+      sidebarMenu.innerHTML = html;
+
+      const title = findPageTitle(currentPage, config);
+      if (title) pageTitle.textContent = title;
+    }
+
+    function findPageTitle(page, config) {
+      for (const item of config) {
+        if (item.page === page) return item.label;
+        if (item.children) {
+          const c = item.children.find(x => x.page === page);
+          if (c) return c.label;
+        }
+      }
+      return 'Dashboard';
+    }
+
+    window.toggleSubmenu = (id) => {
+      const sub = $('submenu-' + id);
+      const ch = $('chevron-' + id);
+      if (sub) sub.classList.toggle('hidden');
+      if (ch) ch.classList.toggle('rotate-180');
+    };
+
+    window.navigateTo = (page) => {
+      if (page === 'logout') { logoutUser(); return; }
+      currentPage = page;
+      renderSidebar();
+      renderContent();
+      if (window.innerWidth < 1024) closeMobileSidebar();
+    };
+
+    // ==================== AUTH ====================
+    function setRegisterMode(enabled) {
+      if (enabled) {
+        loginTabBtn.style.background = 'transparent';
+        loginTabBtn.style.color = 'var(--text-secondary)';
+        registerTabBtn.style.background = 'var(--primary)';
+        registerTabBtn.style.color = '#fff';
+        loginForm.classList.add('hidden');
+        registerForm.classList.remove('hidden');
+      } else {
+        registerTabBtn.style.background = 'transparent';
+        registerTabBtn.style.color = 'var(--text-secondary)';
+        loginTabBtn.style.background = 'var(--primary)';
+        loginTabBtn.style.color = '#fff';
+        registerForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+      }
+    }
+    loginTabBtn.addEventListener('click', () => setRegisterMode(false));
+    registerTabBtn.addEventListener('click', () => setRegisterMode(true));
+
+    loginFormElement.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const emailOrPhone = $('loginEmail').value.trim();
+      const password = $('loginPassword').value.trim();
+      if (!emailOrPhone || !password) { showToast('Please enter email/phone and password', true); return; }
+
+      const btn = $('loginSubmitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span><span>Signing in...</span>';
+
+      const result = await apiCall('login', { emailOrPhone, password });
+      btn.disabled = false;
+      btn.innerHTML = '<span>Sign In</span>';
+
+      if (result.error) {
+        showToast(result.error === 'INVALID_CREDENTIALS' ? 'Invalid email/phone or password' : result.error, true);
+        return;
+      }
+      if (!result.success || !result.user) { showToast('Login failed. Try again.', true); return; }
+
+      authToken = result.token || 'session_' + Date.now();
+      localStorage.setItem('zopzy_token', authToken);
+      currentUser = {
+        name: result.user.name || result.user.ownerName || 'User',
+        email: result.user.email || '',
+        role: result.user.role || 'distributor',
+        avatar: (result.user.name || result.user.ownerName || 'U').charAt(0).toUpperCase(),
+      };
+      showToast(`Welcome, ${currentUser.name}!`);
+      enterDashboard();
+    });
+
+    registerFormElement.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ownerName = $('regOwnerName').value.trim();
+      const shopName = $('regShopName').value.trim();
+      const mobile = $('regMobile').value.trim();
+      const email = $('regEmail').value.trim();
+      const gstin = $('regGSTIN').value.trim();
+      const pan = $('regPAN').value.trim();
+      const address = $('regAddress').value.trim();
+      const password = $('regPassword').value;
+      const confirm = $('regConfirm').value;
+
+      if (!ownerName || !shopName || !mobile || !email || !address || !password) {
+        showToast('Please fill all required fields', true); return;
+      }
+      if (password !== confirm) { showToast('Passwords do not match', true); return; }
+      if (password.length < 6) { showToast('Password must be at least 6 characters', true); return; }
+
+      const btn = $('registerSubmitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span><span>Registering...</span>';
+
+      const result = await apiCall('registerDistributor', {
+        ownerName, shopName, mobile, email, gstin, pan, address, password
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Register as Distributor';
+
+      if (result.error) {
+        if (result.error === 'EMAIL_EXISTS') showToast('Email already registered. Please login.', true);
+        else if (result.error === 'MOBILE_EXISTS') showToast('Mobile number already registered.', true);
+        else showToast(result.error, true);
+        return;
+      }
+      showToast('Registration successful! Please login.');
+      setRegisterMode(false);
+      $('loginEmail').value = email;
+      $('loginPassword').value = '';
+      registerFormElement.reset();
+    });
+
+    // ==================== ENTER/EXIT ====================
+    function enterDashboard() {
+      authScreen.classList.add('hidden');
+      dashboardScreen.classList.remove('hidden');
+
+      userAvatar.textContent = currentUser.avatar;
+      userNameDisplay.textContent = currentUser.name;
+      userRoleDisplay.textContent = currentUser.email;
+      topAvatar.textContent = currentUser.avatar;
+      topUserName.textContent = currentUser.name;
+
+      currentPage = 'dashboard';
+      renderSidebar();
+      renderContent();
+    }
+
+    function logoutUser() {
+      currentUser = null;
+      authToken = null;
+      localStorage.removeItem('zopzy_token');
+      dashboardScreen.classList.add('hidden');
+      authScreen.classList.remove('hidden');
+      loginFormElement.reset();
+      registerFormElement.reset();
+      setRegisterMode(false);
+      clearApiCache();
+      showToast('Logged out successfully');
+    }
+    logoutBtn.addEventListener('click', logoutUser);
+
+    // ==================== MOBILE ====================
+    function openMobileSidebar() {
+      sidebar.classList.add('open');
+      mobileOverlay.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeMobileSidebar() {
+      sidebar.classList.remove('open');
+      mobileOverlay.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+    mobileMenuBtn.addEventListener('click', openMobileSidebar);
+    closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+    mobileOverlay.addEventListener('click', closeMobileSidebar);
+
+    // ==================== CONTENT ROUTER ====================
+    async function renderContent() {
+      const role = currentUser.role;
+      const page = currentPage;
+
+      // Skeleton only when needed
+      if (page !== 'add_item' && page !== 'items') {
+        pageContent.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-6">
+            ${[1,2,3,4].map(() => `<div class="card"><div class="skeleton h-3 w-20 mb-3"></div><div class="skeleton h-7 w-16"></div></div>`).join('')}
+          </div>
+          <div class="card"><div class="skeleton h-4 w-32 mb-4"></div><div class="space-y-3">${[1,2,3].map(() => `<div class="skeleton h-12 w-full"></div>`).join('')}</div></div>
+        `;
+      }
+
+      try {
+        if (page === 'dashboard') {
+          pageContent.innerHTML = await renderDashboard(role);
+        } else if (page === 'orders' || page === 'completed' || page === 'cancelled') {
+          pageContent.innerHTML = await renderOrders(page);
+        } else if (page === 'items') {
+          pageContent.innerHTML = await renderItemsList();
+        } else if (page === 'add_item') {
+          pageContent.innerHTML = renderAddItem();
+          attachAddItemHandler();
+        } else if (page === 'deleted_item') {
+          pageContent.innerHTML = renderDeletedItem();
+        } else if (page === 'reports') {
+          pageContent.innerHTML = renderReports();
+        } else if (page === 'payout') {
+          pageContent.innerHTML = await renderPayout();
+        } else if (page === 'ticket') {
+          pageContent.innerHTML = await renderTicket();
+        } else if (page === 'dist_edit' || page === 'dist_add' || page === 'dist_payout') {
+          pageContent.innerHTML = await renderDistributorManage(page);
+        } else if (page === 'exec_add' || page === 'exec_edit') {
+          pageContent.innerHTML = await renderExecutiveManage(page);
+        } else if (page === 'user_add' || page === 'user_password' || page === 'user_delete') {
+          pageContent.innerHTML = await renderUserManage(page);
+        } else {
+          pageContent.innerHTML = `<div class="card"><p style="color: var(--text-secondary);">Page under construction</p></div>`;
+        }
+      } catch (err) {
+        console.error(err);
+        pageContent.innerHTML = `<div class="card text-center py-10"><p style="color: var(--danger);">Failed to load data.</p></div>`;
+      }
+    }
+
+    // ==================== DASHBOARD ====================
+    async function renderDashboard(role) {
+      const result = await apiCall('getDashboardData', { role }, true, 'dashboard_' + role);
+      const s = result.success ? result.stats : {};
+      const recentOrders = result.success ? result.recentOrders : [];
+
+      const stats = role === 'admin' ? [
+        { label: 'Total Orders', value: s.totalOrders ?? 0, icon: 'fa-shopping-bag', color: '#635bff' },
+        { label: 'Active Distributors', value: s.activeDistributors ?? 0, icon: 'fa-users', color: '#10b981' },
+        { label: 'Revenue', value: '₹' + (s.revenue ?? 0), icon: 'fa-rupee-sign', color: '#f59e0b' },
+        { label: 'Pending Tickets', value: s.pendingTickets ?? 0, icon: 'fa-ticket-alt', color: '#ef4444' },
+      ] : [
+        { label: 'My Orders', value: s.myOrders ?? 0, icon: 'fa-shopping-bag', color: '#635bff' },
+        { label: 'Completed', value: s.completed ?? 0, icon: 'fa-check-circle', color: '#10b981' },
+        { label: 'Payout Due', value: '₹' + (s.payoutDue ?? 0), icon: 'fa-wallet', color: '#f59e0b' },
+        { label: 'Open Tickets', value: s.openTickets ?? 0, icon: 'fa-ticket-alt', color: '#ef4444' },
+      ];
+
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-6">
+          ${stats.map(st => `
+            <div class="card flex items-start justify-between">
+              <div>
+                <p class="text-xs font-medium mb-1" style="color: var(--text-secondary);">${st.label}</p>
+                <p class="stat-value" style="color: var(--text);">${st.value}</p>
+              </div>
+              <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background: ${st.color}15; color: ${st.color};">
+                <i class="fas ${st.icon}"></i>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="card">
+            <h3 class="font-semibold mb-4" style="color: var(--text);">Recent Orders</h3>
+            ${recentOrders.length === 0
+              ? `<div class="text-center py-8 text-sm" style="color: var(--text-secondary);"><i class="fas fa-inbox text-3xl mb-2 block opacity-30"></i>No orders yet</div>`
+              : `<div class="space-y-2">${recentOrders.map(o => `
+                  <div class="flex items-center justify-between p-3 rounded-lg" style="background: var(--bg);">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: var(--surface); border: 1px solid var(--border);">
+                        <i class="fas fa-shopping-cart text-xs" style="color: var(--text-secondary);"></i>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="text-sm font-medium truncate" style="color: var(--text);">${o.orderId || 'Order'}</p>
+                        <p class="text-xs truncate" style="color: var(--text-secondary);">${o.itemsCount || 0} items • ₹${o.amount || 0}</p>
+                      </div>
+                    </div>
+                    <span class="badge shrink-0 ml-2" style="background: #10b98120; color: #10b981;">${o.status || 'New'}</span>
+                  </div>
+                `).join('')}</div>`
+            }
+          </div>
+          <div class="card">
+            <h3 class="font-semibold mb-4" style="color: var(--text);">Quick Actions</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <button onclick="navigateTo('add_item')" class="p-4 rounded-lg text-left transition hover:opacity-80" style="background: #635bff12;">
+                <i class="fas fa-plus-circle text-lg mb-2" style="color: #635bff;"></i>
+                <p class="text-sm font-medium" style="color: var(--text);">Add Item</p>
+              </button>
+              <button onclick="navigateTo('items')" class="p-4 rounded-lg text-left transition hover:opacity-80" style="background: #10b98112;">
+                <i class="fas fa-boxes text-lg mb-2" style="color: #10b981;"></i>
+                <p class="text-sm font-medium" style="color: var(--text);">View Items</p>
+              </button>
+              <button onclick="navigateTo('payout')" class="p-4 rounded-lg text-left transition hover:opacity-80" style="background: #f59e0b12;">
+                <i class="fas fa-wallet text-lg mb-2" style="color: #f59e0b;"></i>
+                <p class="text-sm font-medium" style="color: var(--text);">Payout</p>
+              </button>
+              <button onclick="navigateTo('ticket')" class="p-4 rounded-lg text-left transition hover:opacity-80" style="background: #ef444412;">
+                <i class="fas fa-headset text-lg mb-2" style="color: #ef4444;"></i>
+                <p class="text-sm font-medium" style="color: var(--text);">Support</p>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== ORDERS ====================
+    async function renderOrders(type) {
+      const statusMap = { orders: '', completed: 'Completed', cancelled: 'Cancelled' };
+      const res = await apiCall('getOrders', { status: statusMap[type] || '', role: currentUser.role });
+      const orders = res.success ? res.orders : [];
+      const title = type === 'orders' ? 'All Orders' : type === 'completed' ? 'Completed Orders' : 'Cancelled Orders';
+
+      return `
+        <div class="card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <h3 class="font-semibold" style="color: var(--text);">${title}</h3>
+            <input type="text" placeholder="Search order..." oninput="filterTable(this,'ordersTable')" class="input-field sm:w-64" style="padding: 0.5rem 0.9rem;">
+          </div>
+          ${orders.length === 0
+            ? `<div class="text-center py-12 text-sm" style="color: var(--text-secondary);"><i class="fas fa-inbox text-4xl mb-3 block opacity-30"></i>No ${title.toLowerCase()} found</div>`
+            : `<div class="table-responsive"><table id="ordersTable">
+                <thead><tr><th>Order ID</th><th>Customer</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody>${orders.map(o => `
+                  <tr>
+                    <td class="font-medium">${o.orderId || '-'}</td>
+                    <td style="color: var(--text-secondary);">${o.customer || '-'}</td>
+                    <td class="font-medium">₹${o.amount || 0}</td>
+                    <td><span class="badge" style="${o.status === 'Cancelled' ? 'background:#ef444420;color:#ef4444;' : o.status === 'Completed' ? 'background:#10b98120;color:#10b981;' : 'background:#f59e0b20;color:#f59e0b;'}">${o.status || 'New'}</span></td>
+                    <td style="color: var(--text-secondary);">${o.date || '-'}</td>
+                  </tr>`).join('')}</tbody>
+              </table></div>`
+          }
+        </div>
+      `;
+    }
+
+    window.filterTable = (input, tableId) => {
+      const filter = input.value.toLowerCase();
+      const table = $(tableId);
+      if (!table) return;
+      table.querySelectorAll('tbody tr').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
+      });
+    };
+
+    // ==================== ⭐ NEW ITEMS LIST TAB ====================
+    async function renderItemsList() {
+      // Show instant skeleton for items
+      const skeleton = `
+        <div class="card">
+          <div class="flex items-center justify-between mb-4">
+            <div class="skeleton h-5 w-32"></div>
+            <div class="skeleton h-8 w-40"></div>
+          </div>
+          <div class="space-y-2">
+            ${[1,2,3,4,5].map(() => `<div class="skeleton h-14 w-full"></div>`).join('')}
+          </div>
+        </div>
+      `;
+      pageContent.innerHTML = skeleton;
+
+      const res = await apiCall('getItems', { role: currentUser.role, email: currentUser.email }, true, 'items_' + currentUser.email);
+      const items = res.success ? res.items : [];
+
+      return `
+        <div class="card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h3 class="font-semibold" style="color: var(--text);">All Items</h3>
+              <p class="text-xs mt-0.5" style="color: var(--text-secondary);">${items.length} item${items.length !== 1 ? 's' : ''} in catalog</p>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" placeholder="Search items..." oninput="filterTable(this,'itemsTable')" class="input-field" style="padding: 0.5rem 0.9rem; width: 200px;">
+              <button onclick="navigateTo('add_item')" class="px-4 py-2 rounded-lg text-sm font-medium text-white whitespace-nowrap" style="background: var(--primary);">
+                <i class="fas fa-plus mr-1"></i> Add
+              </button>
+            </div>
+          </div>
+          ${items.length === 0
+            ? `<div class="text-center py-12 text-sm" style="color: var(--text-secondary);">
+                <i class="fas fa-box-open text-4xl mb-3 block opacity-30"></i>
+                No items yet. <button onclick="navigateTo('add_item')" class="font-medium" style="color: var(--primary);">Add your first item</button>
+              </div>`
+            : `<div class="table-responsive"><table id="itemsTable">
+                <thead><tr>
+                  <th>Image</th><th>Item Name</th><th>Type</th><th>Pack</th><th>MRP</th><th>Price</th><th>Stock</th><th>Low Alert</th><th>Available</th>
+                </tr></thead>
+                <tbody>${items.map(it => `
+                  <tr>
+                    <td>
+                      ${it.img_url
+                        ? `<img src="${it.img_url}" alt="${it.name || ''}" class="item-thumb" onerror="this.style.display='none'">`
+                        : `<div class="item-thumb flex items-center justify-center"><i class="fas fa-image text-xs" style="color: var(--text-secondary); opacity:0.5;"></i></div>`}
+                    </td>
+                    <td class="font-medium" style="color: var(--text);">${it.name || '-'}</td>
+                    <td style="color: var(--text-secondary);">${it.productType || '-'}</td>
+                    <td style="color: var(--text-secondary);">${it.packSize || '-'}</td>
+                    <td style="color: var(--text-secondary);">₹${it.mrp || 0}</td>
+                    <td class="font-medium" style="color: var(--primary);">₹${it.sellingPrice || 0}</td>
+                    <td style="color: var(--text-secondary);">${it.openingStock || 0}</td>
+                    <td style="color: var(--text-secondary);">${it.lowStockAlert || 0}</td>
+                    <td><span class="badge" style="${it.available === 'No' ? 'background:#ef444420;color:#ef4444;' : 'background:#10b98120;color:#10b981;'}">${it.available || 'Yes'}</span></td>
+                  </tr>`).join('')}</tbody>
+              </table></div>`
+          }
+        </div>
+      `;
+    }
+
+    // ==================== ADD ITEM ====================
+    function renderAddItem() {
+      return `
+        <div class="card max-w-3xl">
+          <h3 class="font-semibold mb-1" style="color: var(--text);">Add New Item</h3>
+          <p class="text-xs mb-5" style="color: var(--text-secondary);">Fill in the item details below</p>
+          <form id="addItemForm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Item Name *</label>
+                <input type="text" name="name" placeholder="e.g. Organic Bananas" class="input-field" required>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Product Type</label>
+                <select name="productType" class="input-field">
+                  <option value="">Select type</option>
+                  <option>Fruits & Vegetables</option>
+                  <option>Dairy & Bread</option>
+                  <option>Snacks & Beverages</option>
+                  <option>Grocery Staples</option>
+                  <option>Personal Care</option>
+                  <option>Household</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+              <div>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Pack Size / Unit *</label>
+                <input type="text" name="packSize" placeholder="e.g. 500g, 1L, 6 pcs" class="input-field" required>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">MRP (₹) *</label>
+                <input type="number" name="mrp" placeholder="120" class="input-field" required>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Selling Price (₹) *</label>
+                <input type="number" name="sellingPrice" placeholder="99" class="input-field" required>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Opening Stock *</label>
+                <input type="number" name="openingStock" placeholder="100" class="input-field" required>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Low Stock Alert At</label>
+                <input type="number" name="lowStockAlert" placeholder="10" class="input-field">
+              </div>
+            </div>
+            <div class="mb-4">
+              <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Available</label>
+              <select name="available" class="input-field">
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
+            </div>
+            <div class="mb-5">
+              <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Image URL (img_url)</label>
+              <input type="url" name="img_url" placeholder="https://example.com/image.jpg" class="input-field">
+            </div>
+            <button type="submit" id="addItemSubmitBtn" class="font-semibold px-6 py-2.5 rounded-lg text-white transition shadow-md flex items-center gap-2" style="background: var(--primary);">
+              <span class="btn-text">Add Item</span>
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    function attachAddItemHandler() {
+      const form = $('addItemForm');
+      if (!form) return;
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('addItemSubmitBtn');
+        const original = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span><span>Adding...</span>';
+
+        const fd = new FormData(form);
+        const data = Object.fromEntries(fd.entries());
+        data.distributor = currentUser.email;
+
+        const res = await apiCall('addItem', data);
+
+        btn.disabled = false;
+        btn.innerHTML = original;
+
+        if (res.success) {
+          showToast('Item added successfully ✅');
+          form.reset();
+          clearApiCache();
+        } else {
+          showToast(res.error || 'Failed to add item', true);
+        }
+      });
+    }
+
+    // ==================== OTHER PAGES ====================
+    function renderDeletedItem() {
+      return `
+        <div class="card">
+          <h3 class="font-semibold mb-4" style="color: var(--text);">Deleted Items</h3>
+          <div class="rounded-lg p-8 text-center text-sm" style="background: var(--bg); color: var(--text-secondary);">
+            <i class="fas fa-trash-alt text-3xl mb-2 block opacity-30"></i>No deleted items.
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReports() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="card">
+            <h3 class="font-semibold mb-4" style="color: var(--text);">Sales Overview</h3>
+            <div class="h-48 rounded-lg flex items-center justify-center" style="background: var(--bg); color: var(--text-secondary);">
+              <i class="fas fa-chart-bar text-5xl opacity-30"></i>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="font-semibold mb-4" style="color: var(--text);">Top Selling Items</h3>
+            <div class="text-center py-12 text-sm" style="color: var(--text-secondary);"><i class="fas fa-chart-simple text-3xl mb-2 block opacity-30"></i>No data yet</div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function renderPayout() {
+      const res = await apiCall('getPayoutData', { role: currentUser.role }, true, 'payout_' + currentUser.role);
+      const balance = res.success ? (res.balance ?? 0) : 0;
+      return `
+        <div class="card max-w-xl">
+          <h3 class="font-semibold mb-4" style="color: var(--text);">Request Payout</h3>
+          <div class="rounded-lg p-5 mb-5" style="background: var(--primary-light);">
+            <p class="text-xs font-medium mb-1" style="color: var(--primary);">Available Balance</p>
+            <p class="text-3xl font-bold" style="color: var(--primary);">₹${balance}</p>
+          </div>
+          <form id="payoutForm">
+            <div class="mb-4"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Amount (₹) *</label><input type="number" name="amount" placeholder="5000" class="input-field" required></div>
+            <div class="mb-5"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Bank Account</label><select name="bank" class="input-field"><option value="">Select bank</option><option>HDFC ****4521</option><option>ICICI ****7890</option></select></div>
+            <button type="submit" class="font-semibold px-6 py-2.5 rounded-lg text-white transition shadow-md" style="background: var(--primary);">Request Payout</button>
+          </form>
+        </div>
+      `;
+    }
+
+    async function renderTicket() {
+      const res = await apiCall('getTickets', { role: currentUser.role });
+      const tickets = res.success ? res.tickets : [];
+      return `
+        <div class="card">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-semibold" style="color: var(--text);">Support Tickets</h3>
+            <button onclick="$('newTicketForm').classList.toggle('hidden')" class="px-4 py-2 rounded-lg text-sm font-medium text-white" style="background: var(--primary);">+ New Ticket</button>
+          </div>
+          <div id="newTicketForm" class="hidden mb-5 p-4 rounded-lg" style="background: var(--bg);">
+            <form id="ticketForm">
+              <input type="text" name="subject" placeholder="Subject" class="input-field mb-2" required>
+              <textarea name="message" placeholder="Describe your issue..." rows="2" class="input-field mb-2" required></textarea>
+              <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium text-white" style="background: var(--primary);">Submit</button>
+            </form>
+          </div>
+          ${tickets.length === 0
+            ? `<div class="text-center py-12 text-sm" style="color: var(--text-secondary);"><i class="fas fa-ticket-alt text-3xl mb-2 block opacity-30"></i>No tickets yet</div>`
+            : `<div class="space-y-2">${tickets.map(t => `
+                <div class="flex items-center justify-between p-4 rounded-lg" style="background: var(--bg);">
+                  <div class="min-w-0"><p class="text-sm font-medium truncate" style="color: var(--text);">${t.ticketId || 'Ticket'}</p><p class="text-xs truncate" style="color: var(--text-secondary);">${t.subject || ''}</p></div>
+                  <span class="badge shrink-0 ml-2" style="${t.status === 'Open' ? 'background:#f59e0b20;color:#f59e0b;' : 'background:#10b98120;color:#10b981;'}">${t.status || 'Open'}</span>
+                </div>`).join('')}</div>`
+          }
+        </div>
+      `;
+    }
+
+    async function renderDistributorManage(page) {
+      if (page === 'dist_add') {
+        return `<div class="card max-w-xl"><h3 class="font-semibold mb-4" style="color: var(--text);">Add Distributor</h3>
+          <form id="adminAddDistForm">
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Owner Name *</label><input type="text" name="ownerName" class="input-field" required></div>
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Shop Name *</label><input type="text" name="shopName" class="input-field" required></div>
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Mobile *</label><input type="tel" name="mobile" class="input-field" required></div>
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Email *</label><input type="email" name="email" class="input-field" required></div>
+            <div class="mb-4"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Password *</label><input type="password" name="password" class="input-field" required></div>
+            <button type="submit" class="px-6 py-2.5 rounded-lg text-white font-semibold" style="background: var(--primary);">Add Distributor</button>
+          </form></div>`;
+      } else if (page === 'dist_edit') {
+        const res = await apiCall('getDistributors', {}, true, 'distributors_list');
+        const list = res.success ? res.distributors : [];
+        return `<div class="card"><h3 class="font-semibold mb-4" style="color: var(--text);">Edit Distributors</h3>
+          ${list.length === 0 ? `<div class="text-center py-12 text-sm" style="color: var(--text-secondary);"><i class="fas fa-users text-3xl mb-2 block opacity-30"></i>No distributors yet</div>` :
+            `<div class="table-responsive"><table><thead><tr><th>Name</th><th>Shop</th><th>Email</th><th>Mobile</th></tr></thead>
+            <tbody>${list.map(d => `<tr><td class="font-medium">${d.ownerName || '-'}</td><td style="color: var(--text-secondary);">${d.shopName || '-'}</td><td style="color: var(--text-secondary);">${d.email || '-'}</td><td style="color: var(--text-secondary);">${d.mobile || '-'}</td></tr>`).join('')}</tbody></table></div>`}
+        </div>`;
+      } else {
+        return `<div class="card max-w-xl"><h3 class="font-semibold mb-4" style="color: var(--text);">Payout to Distributors</h3>
+          <form id="adminPayoutForm">
+            <div class="mb-4"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Distributor Email *</label><input type="email" name="email" class="input-field" required></div>
+            <div class="mb-4"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Amount (₹) *</label><input type="number" name="amount" class="input-field" required></div>
+            <button type="submit" class="px-6 py-2.5 rounded-lg text-white font-semibold" style="background: var(--primary);">Process Payout</button>
+          </form></div>`;
+      }
+    }
+
+    async function renderExecutiveManage(page) {
+      if (page === 'exec_add') {
+        return `<div class="card max-w-xl"><h3 class="font-semibold mb-4" style="color: var(--text);">Add Delivery Executive</h3>
+          <form id="addExecForm">
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Name *</label><input type="text" name="name" class="input-field" required></div>
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Phone *</label><input type="tel" name="phone" class="input-field" required></div>
+            <div class="mb-4"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Email *</label><input type="email" name="email" class="input-field" required></div>
+            <button type="submit" class="px-6 py-2.5 rounded-lg text-white font-semibold" style="background: var(--primary);">Add Executive</button>
+          </form></div>`;
+      } else {
+        const res = await apiCall('getExecutives', {}, true, 'executives_list');
+        const list = res.success ? res.executives : [];
+        return `<div class="card"><h3 class="font-semibold mb-4" style="color: var(--text);">Edit Delivery Executives</h3>
+          ${list.length === 0 ? `<div class="text-center py-12 text-sm" style="color: var(--text-secondary);"><i class="fas fa-truck text-3xl mb-2 block opacity-30"></i>No executives yet</div>` :
+            `<div class="table-responsive"><table><thead><tr><th>Name</th><th>Phone</th><th>Email</th></tr></thead>
+            <tbody>${list.map(e => `<tr><td class="font-medium">${e.name || '-'}</td><td style="color: var(--text-secondary);">${e.phone || '-'}</td><td style="color: var(--text-secondary);">${e.email || '-'}</td></tr>`).join('')}</tbody></table></div>`}
+        </div>`;
+      }
+    }
+
+    async function renderUserManage(page) {
+      if (page === 'user_add') {
+        return `<div class="card max-w-xl"><h3 class="font-semibold mb-4" style="color: var(--text);">Add User</h3>
+          <form id="addUserForm">
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Name *</label><input type="text" name="name" class="input-field" required></div>
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Email *</label><input type="email" name="email" class="input-field" required></div>
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Password *</label><input type="password" name="password" class="input-field" required></div>
+            <div class="mb-4"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Role</label><select name="role" class="input-field"><option>Distributor</option><option>Delivery Executive</option><option>Admin</option></select></div>
+            <button type="submit" class="px-6 py-2.5 rounded-lg text-white font-semibold" style="background: var(--primary);">Add User</button>
+          </form></div>`;
+      } else if (page === 'user_password') {
+        return `<div class="card max-w-xl"><h3 class="font-semibold mb-4" style="color: var(--text);">Change Password</h3>
+          <form id="changePasswordForm">
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">User Email *</label><input type="email" name="email" class="input-field" required></div>
+            <div class="mb-3"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">New Password *</label><input type="password" name="newPassword" class="input-field" required></div>
+            <div class="mb-4"><label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Confirm Password *</label><input type="password" name="confirmPassword" class="input-field" required></div>
+            <button type="submit" class="px-6 py-2.5 rounded-lg text-white font-semibold" style="background: var(--primary);">Change Password</button>
+          </form></div>`;
+      } else {
+        const res = await apiCall('getUsers', {}, true, 'users_list');
+        const list = res.success ? res.users : [];
+        return `<div class="card"><h3 class="font-semibold mb-4" style="color: var(--text);">All Users</h3>
+          ${list.length === 0 ? `<div class="text-center py-12 text-sm" style="color: var(--text-secondary);"><i class="fas fa-user-slash text-3xl mb-2 block opacity-30"></i>No users yet</div>` :
+            `<div class="table-responsive"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+            <tbody>${list.map(u => `<tr><td class="font-medium">${u.ownerName || u.name || '-'}</td><td style="color: var(--text-secondary);">${u.email || '-'}</td><td style="color: var(--text-secondary);">${u.role || '-'}</td></tr>`).join('')}</tbody></table></div>`}
+        </div>`;
+      }
+    }
+
+    // ==================== FORM SUBMITS ====================
+    document.addEventListener('submit', async (e) => {
+      const form = e.target;
+      if (!form.id) return;
+
+      if (form.id === 'payoutForm') {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form).entries());
+        const res = await apiCall('requestPayout', { ...data, email: currentUser.email, role: currentUser.role });
+        if (res.success) { showToast('Payout requested'); form.reset(); clearApiCache(); }
+        else showToast(res.error || 'Payout request failed', true);
+      }
+
+      if (form.id === 'ticketForm') {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form).entries());
+        const res = await apiCall('createTicket', { ...data, email: currentUser.email, role: currentUser.role });
+        if (res.success) { showToast('Ticket submitted'); form.reset(); renderContent(); }
+        else showToast(res.error || 'Failed to submit ticket', true);
+      }
+
+      if (form.id === 'adminAddDistForm') {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form).entries());
+        const res = await apiCall('registerDistributor', { ...data, role: 'distributor' });
+        if (res.success) { showToast('Distributor added'); form.reset(); clearApiCache(); }
+        else showToast(res.error || 'Failed to add distributor', true);
+      }
+
+      if (form.id === 'adminPayoutForm') {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form).entries());
+        const res = await apiCall('adminPayout', data);
+        if (res.success) { showToast('Payout processed'); form.reset(); clearApiCache(); }
+        else showToast(res.error || 'Payout failed', true);
+      }
+
+      if (form.id === 'addExecForm') {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form).entries());
+        const res = await apiCall('addExecutive', data);
+        if (res.success) { showToast('Executive added'); form.reset(); clearApiCache(); }
+        else showToast(res.error || 'Failed to add executive', true);
+      }
+
+      if (form.id === 'addUserForm') {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form).entries());
+        const res = await apiCall('addUser', data);
+        if (res.success) { showToast('User added'); form.reset(); clearApiCache(); }
+        else showToast(res.error || 'Failed to add user', true);
+      }
+
+      if (form.id === 'changePasswordForm') {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form).entries());
+        if (data.newPassword !== data.confirmPassword) { showToast('Passwords do not match', true); return; }
+        const res = await apiCall('changePassword', { email: data.email, newPassword: data.newPassword });
+        if (res.success) { showToast('Password changed'); form.reset(); clearApiCache(); }
+        else showToast(res.error || 'Failed to change password', true);
+      }
+    });
+
+    // ==================== BOOT ====================
+    if (authToken) {
+      apiCall('validateToken', { token: authToken }).then(res => {
+        if (res.success && res.user) {
+          currentUser = {
+            name: res.user.name || res.user.ownerName || 'User',
+            email: res.user.email || '',
+            role: res.user.role || 'distributor',
+            avatar: (res.user.name || res.user.ownerName || 'U').charAt(0).toUpperCase(),
+          };
+          enterDashboard();
+        } else {
+          localStorage.removeItem('zopzy_token');
+          authToken = null;
+        }
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) {
+        sidebar.classList.remove('open');
+        mobileOverlay.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    });
+  </script>
+</body>
+</html>
