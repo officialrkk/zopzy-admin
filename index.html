@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Zopzy Admin Panel</title>
+  <title>Zopzy Login Panel</title>
 
   <!-- Preconnect for faster CDN loading -->
   <link rel="preconnect" href="https://cdn.tailwindcss.com">
@@ -285,17 +285,17 @@
 
   <script>
     // ================================================================
-    // ZOPZY PANEL — FAST VERSION + ITEMS TAB
+    // ZOPZY PANEL — FINAL VERSION
     // ================================================================
 
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxOi6yE83YTNO2XiTRu5wEhn99iOlUb9FR62vS97PCRNZhwWt-MOidK86XEBAGXoJ_z/exec';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzq33Ypr95TrXms8OAX29Zig1GI6Y84KQ7PHYd8ZX6lhW6OLOTc2Rjbx-tVzTZ64GFllg/exec';
 
     // ==================== STATE ====================
     let currentUser = null;
     let currentPage = 'dashboard';
     let authToken = localStorage.getItem('zopzy_token') || null;
 
-    // ==================== DOM (cached once) ====================
+    // ==================== DOM ====================
     const $ = (id) => document.getElementById(id);
     const authScreen = $('authScreen');
     const dashboardScreen = $('dashboardScreen');
@@ -343,13 +343,12 @@
     }
     window.showToast = showToast;
 
-    // ==================== API (with aggressive caching) ====================
+    // ==================== API ====================
     const apiCache = new Map();
     const inflight = new Map();
 
     async function apiCall(action, payload = {}, useCache = false, cacheKey = null) {
       const key = cacheKey || action + JSON.stringify(payload);
-
       if (useCache && apiCache.has(key)) return apiCache.get(key);
       if (inflight.has(key)) return inflight.get(key);
 
@@ -370,7 +369,7 @@
           const data = await res.json();
           if (useCache && !data.error) {
             apiCache.set(key, data);
-            setTimeout(() => apiCache.delete(key), 120000); // 2 min cache
+            setTimeout(() => apiCache.delete(key), 120000);
           }
           return data;
         } catch (err) {
@@ -386,7 +385,7 @@
 
     function clearApiCache() { apiCache.clear(); }
 
-    // ==================== NAV CONFIG (Items tab added) ====================
+    // ==================== NAV CONFIG ====================
     const navConfig = {
       distributor: [
         { id: 'dashboard', label: 'Home', icon: 'fa-chart-pie', page: 'dashboard' },
@@ -442,7 +441,6 @@
     function renderSidebar() {
       const config = navConfig[currentUser.role];
       if (!config) return;
-
       let html = '';
       for (const item of config) {
         if (item.children) {
@@ -466,7 +464,6 @@
         }
       }
       sidebarMenu.innerHTML = html;
-
       const title = findPageTitle(currentPage, config);
       if (title) pageTitle.textContent = title;
     }
@@ -642,7 +639,6 @@
       const role = currentUser.role;
       const page = currentPage;
 
-      // Skeleton only when needed
       if (page !== 'add_item' && page !== 'items') {
         pageContent.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-6">
@@ -729,8 +725,8 @@
                         <i class="fas fa-shopping-cart text-xs" style="color: var(--text-secondary);"></i>
                       </div>
                       <div class="min-w-0">
-                        <p class="text-sm font-medium truncate" style="color: var(--text);">${o.orderId || 'Order'}</p>
-                        <p class="text-xs truncate" style="color: var(--text-secondary);">${o.itemsCount || 0} items • ₹${o.amount || 0}</p>
+                        <p class="text-sm font-medium truncate" style="color: var(--text);">${o.invoiceNo || o.id || 'Order'}</p>
+                        <p class="text-xs truncate" style="color: var(--text-secondary);">${o.customerName || '-'} • ₹${o.grandTotal || 0}</p>
                       </div>
                     </div>
                     <span class="badge shrink-0 ml-2" style="background: #10b98120; color: #10b981;">${o.status || 'New'}</span>
@@ -779,14 +775,17 @@
           ${orders.length === 0
             ? `<div class="text-center py-12 text-sm" style="color: var(--text-secondary);"><i class="fas fa-inbox text-4xl mb-3 block opacity-30"></i>No ${title.toLowerCase()} found</div>`
             : `<div class="table-responsive"><table id="ordersTable">
-                <thead><tr><th>Order ID</th><th>Customer</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+                <thead><tr>
+                  <th>Invoice No</th><th>Customer</th><th>Grand Total</th><th>Payment</th><th>Status</th><th>Date</th>
+                </tr></thead>
                 <tbody>${orders.map(o => `
                   <tr>
-                    <td class="font-medium">${o.orderId || '-'}</td>
-                    <td style="color: var(--text-secondary);">${o.customer || '-'}</td>
-                    <td class="font-medium">₹${o.amount || 0}</td>
+                    <td class="font-medium">${o.invoiceNo || o.id || '-'}</td>
+                    <td style="color: var(--text-secondary);">${o.customerName || '-'}</td>
+                    <td class="font-medium">₹${o.grandTotal || 0}</td>
+                    <td style="color: var(--text-secondary);">${o.paymentMode || '-'}</td>
                     <td><span class="badge" style="${o.status === 'Cancelled' ? 'background:#ef444420;color:#ef4444;' : o.status === 'Completed' ? 'background:#10b98120;color:#10b981;' : 'background:#f59e0b20;color:#f59e0b;'}">${o.status || 'New'}</span></td>
-                    <td style="color: var(--text-secondary);">${o.date || '-'}</td>
+                    <td style="color: var(--text-secondary);">${o.createdAt ? String(o.createdAt).split('T')[0] : '-'}</td>
                   </tr>`).join('')}</tbody>
               </table></div>`
           }
@@ -803,10 +802,9 @@
       });
     };
 
-    // ==================== ⭐ NEW ITEMS LIST TAB ====================
+    // ==================== ITEMS LIST ====================
     async function renderItemsList() {
-      // Show instant skeleton for items
-      const skeleton = `
+      pageContent.innerHTML = `
         <div class="card">
           <div class="flex items-center justify-between mb-4">
             <div class="skeleton h-5 w-32"></div>
@@ -817,7 +815,6 @@
           </div>
         </div>
       `;
-      pageContent.innerHTML = skeleton;
 
       const res = await apiCall('getItems', { role: currentUser.role, email: currentUser.email }, true, 'items_' + currentUser.email);
       const items = res.success ? res.items : [];
@@ -843,7 +840,7 @@
               </div>`
             : `<div class="table-responsive"><table id="itemsTable">
                 <thead><tr>
-                  <th>Image</th><th>Item Name</th><th>Type</th><th>Pack</th><th>MRP</th><th>Price</th><th>Stock</th><th>Low Alert</th><th>Available</th>
+                  <th>Image</th><th>Name</th><th>SKU</th><th>Category</th><th>Type</th><th>Unit</th><th>MRP</th><th>Price</th><th>Stock</th><th>Low Threshold</th><th>Available</th>
                 </tr></thead>
                 <tbody>${items.map(it => `
                   <tr>
@@ -853,12 +850,14 @@
                         : `<div class="item-thumb flex items-center justify-center"><i class="fas fa-image text-xs" style="color: var(--text-secondary); opacity:0.5;"></i></div>`}
                     </td>
                     <td class="font-medium" style="color: var(--text);">${it.name || '-'}</td>
-                    <td style="color: var(--text-secondary);">${it.productType || '-'}</td>
-                    <td style="color: var(--text-secondary);">${it.packSize || '-'}</td>
+                    <td style="color: var(--text-secondary);">${it.sku || '-'}</td>
+                    <td style="color: var(--text-secondary);">${it.category || '-'}</td>
+                    <td style="color: var(--text-secondary);">${it.type || '-'}</td>
+                    <td style="color: var(--text-secondary);">${it.unit || '-'}</td>
                     <td style="color: var(--text-secondary);">₹${it.mrp || 0}</td>
-                    <td class="font-medium" style="color: var(--primary);">₹${it.sellingPrice || 0}</td>
-                    <td style="color: var(--text-secondary);">${it.openingStock || 0}</td>
-                    <td style="color: var(--text-secondary);">${it.lowStockAlert || 0}</td>
+                    <td class="font-medium" style="color: var(--primary);">₹${it.price || 0}</td>
+                    <td style="color: var(--text-secondary);">${it.stock || 0}</td>
+                    <td style="color: var(--text-secondary);">${it.lowStockThreshold || 0}</td>
                     <td><span class="badge" style="${it.available === 'No' ? 'background:#ef444420;color:#ef4444;' : 'background:#10b98120;color:#10b981;'}">${it.available || 'Yes'}</span></td>
                   </tr>`).join('')}</tbody>
               </table></div>`
@@ -880,9 +879,15 @@
                 <input type="text" name="name" placeholder="e.g. Organic Bananas" class="input-field" required>
               </div>
               <div>
-                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Product Type</label>
-                <select name="productType" class="input-field">
-                  <option value="">Select type</option>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">SKU</label>
+                <input type="text" name="sku" placeholder="SKU-001" class="input-field">
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Category</label>
+                <select name="category" class="input-field">
+                  <option value="">Select category</option>
                   <option>Fruits & Vegetables</option>
                   <option>Dairy & Bread</option>
                   <option>Snacks & Beverages</option>
@@ -891,29 +896,33 @@
                   <option>Household</option>
                 </select>
               </div>
+              <div>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Type</label>
+                <input type="text" name="type" placeholder="e.g. Organic, Regular" class="input-field">
+              </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
               <div>
-                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Pack Size / Unit *</label>
-                <input type="text" name="packSize" placeholder="e.g. 500g, 1L, 6 pcs" class="input-field" required>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Unit *</label>
+                <input type="text" name="unit" placeholder="e.g. 500g, 1L, 6 pcs" class="input-field" required>
               </div>
               <div>
                 <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">MRP (₹) *</label>
                 <input type="number" name="mrp" placeholder="120" class="input-field" required>
               </div>
               <div>
-                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Selling Price (₹) *</label>
-                <input type="number" name="sellingPrice" placeholder="99" class="input-field" required>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Price (₹) *</label>
+                <input type="number" name="price" placeholder="99" class="input-field" required>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
-                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Opening Stock *</label>
-                <input type="number" name="openingStock" placeholder="100" class="input-field" required>
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Stock *</label>
+                <input type="number" name="stock" placeholder="100" class="input-field" required>
               </div>
               <div>
-                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Low Stock Alert At</label>
-                <input type="number" name="lowStockAlert" placeholder="10" class="input-field">
+                <label class="block text-sm font-medium mb-1.5" style="color: var(--text);">Low Stock Threshold</label>
+                <input type="number" name="lowStockThreshold" placeholder="10" class="input-field">
               </div>
             </div>
             <div class="mb-4">
@@ -938,7 +947,6 @@
     function attachAddItemHandler() {
       const form = $('addItemForm');
       if (!form) return;
-
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = $('addItemSubmitBtn');
@@ -948,7 +956,7 @@
 
         const fd = new FormData(form);
         const data = Object.fromEntries(fd.entries());
-        data.distributor = currentUser.email;
+        data.sellerId = currentUser.email;
 
         const res = await apiCall('addItem', data);
 
